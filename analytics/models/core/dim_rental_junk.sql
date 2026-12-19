@@ -30,7 +30,7 @@ final as (
         -- technical fields
         '{{ invocation_id }}'::varchar as dataflow_id,
         current_timestamp as dataflow_dttm,
-        
+
         -- Surrogate primary key of flag combinations (PK)
         {{ dbt_utils.generate_surrogate_key([
             'helmet_damage_flag',
@@ -38,19 +38,19 @@ final as (
             'rent_extend_flag',
             'bike_exchange_flag'
         ]) }} as rental_junk_sk,
-        
+
         -- Junk attributes
         helmet_damage_flag,
         field_service_flag,
         rent_extend_flag,
         bike_exchange_flag,
-        
-        case 
-            when helmet_damage_flag or field_service_flag or bike_exchange_flag 
-            then 'Problematic return' 
-            else 'Normal return' 
+
+        case
+            when helmet_damage_flag or field_service_flag or bike_exchange_flag
+                then 'Problematic return'
+            else 'Normal return'
         end as return_status_category
-        
+
     from combinations
 )
 

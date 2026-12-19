@@ -18,7 +18,7 @@ final as (
 
         -- Surrogate primary key (PK)
         {{ dbt_utils.generate_surrogate_key(['carrier_id']) }} as carrier_sk,
-        
+
         -- Natural key (NK)
         carrier_id as carrier_natural_key,
 

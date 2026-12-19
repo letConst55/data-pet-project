@@ -4,6 +4,7 @@ with source as (
     select * from {{ source('raw_data', 'ods_client_events') }}
     where event_type = 'rental_booked'
 ),
+
 renamed as (
     select
         event_id,
@@ -20,4 +21,5 @@ renamed as (
         loaded_at
     from source
 )
+
 select * from renamed

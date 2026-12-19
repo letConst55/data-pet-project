@@ -19,8 +19,9 @@ calendar_months as (
         extract(day from cal.month_end_date)::int as days_in_month
     from {{ ref('dim_calendar') }} cal
     cross join date_bounds b
-    where cal.date >= b.min_month
-      and cal.date <= b.max_month
+    where
+        cal.date >= b.min_month
+        and cal.date <= b.max_month
 ),
 
 bike_spine as (
@@ -46,10 +47,12 @@ bike_active_days as (
         count(distinct cal.date) as mtd_rented_days
     from {{ ref('fct_client_bike_rent') }} fbr
     inner join {{ ref('dim_calendar') }} cal
-      on cal.date >= fbr.fact_start_date
-     and cal.date <= greatest(fbr.fact_start_date, fbr.fact_end_date - 1)
-    where fbr.fact_start_date is not null
-      and fbr.fact_end_date is not null
+        on
+            fbr.fact_start_date <= cal.date
+            and cal.date <= greatest(fbr.fact_start_date, fbr.fact_end_date - 1)
+    where
+        fbr.fact_start_date is not null
+        and fbr.fact_end_date is not null
     group by 1, 2
 ),
 
@@ -133,11 +136,11 @@ monthly_rollup as (
 
     from bike_spine s
     left join bike_active_days bad
-      on s.bike_sk = bad.bike_sk and s.report_month = bad.event_month
+        on s.bike_sk = bad.bike_sk and s.report_month = bad.event_month
     left join rental_monthly_metrics rm
-      on s.bike_sk = rm.bike_sk and s.report_month = rm.event_month
+        on s.bike_sk = rm.bike_sk and s.report_month = rm.event_month
     left join service_monthly_metrics sm
-      on s.bike_sk = sm.bike_sk and s.report_month = sm.event_month
+        on s.bike_sk = sm.bike_sk and s.report_month = sm.event_month
 )
 
 select

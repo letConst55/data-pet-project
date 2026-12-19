@@ -4,11 +4,12 @@ with source as (
     select * from {{ source('raw_data', 'ods_hr_events') }}
     where event_type = 'employee_profile_updated'
 ),
+
 renamed as (
     select
         event_id,
         event_timestamp,
-        
+
         {{ json_extract('payload', 'employee_id', 'varchar') }} as employee_id,
         {{ json_extract('payload', 'full_name', 'varchar') }} as full_name,
         {{ json_extract('payload', 'phone', 'varchar') }} as phone,
@@ -23,8 +24,9 @@ renamed as (
         {{ json_extract('payload', 'can_workshop_repair_flg', 'boolean') }} as can_workshop_repair_flg,
         {{ json_extract('payload', 'can_sell_retail_flg', 'boolean') }} as can_sell_retail_flg,
         {{ json_extract('payload', 'is_active', 'boolean') }} as is_active_flg,
-        
+
         loaded_at
     from source
 )
+
 select * from renamed

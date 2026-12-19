@@ -93,17 +93,18 @@ select
     -- Monthly Inventory Turnover Ratio
     case
         when sm.avg_stock_qty > 0 then round(coalesce(sh.mtd_sold_qty, 0)::numeric(18, 4) / sm.avg_stock_qty, 4)
-        else null
     end::numeric(18, 4) as inventory_turnover_ratio
 
 from snapshot_monthly sm
 inner join {{ ref('dim_product') }} p on sm.product_sk = p.product_sk
 inner join {{ ref('dim_location') }} l on sm.location_sk = l.location_sk
 left join shop_sales_monthly sh
-  on sm.report_month = sh.event_month
- and sm.product_sk = sh.product_sk
- and sm.location_sk = sh.location_sk
+    on
+        sm.report_month = sh.event_month
+        and sm.product_sk = sh.product_sk
+        and sm.location_sk = sh.location_sk
 left join procurement_monthly pr
-  on sm.report_month = pr.event_month
- and sm.product_sk = pr.product_sk
- and sm.location_sk = pr.location_sk
+    on
+        sm.report_month = pr.event_month
+        and sm.product_sk = pr.product_sk
+        and sm.location_sk = pr.location_sk

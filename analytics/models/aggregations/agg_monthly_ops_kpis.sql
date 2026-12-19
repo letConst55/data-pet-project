@@ -91,4 +91,3 @@ select
 from fleet_monthly f
 left join inventory_monthly i on f.report_month = i.report_month
 left join repairs_monthly r on f.report_month = r.report_month
-order by f.report_month desc

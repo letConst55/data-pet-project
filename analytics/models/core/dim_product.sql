@@ -18,7 +18,7 @@ final as (
 
         -- Surrogate primary key (PK)
         {{ dbt_utils.generate_surrogate_key(['product_id']) }} as product_sk,
-        
+
         -- Natural key (NK)
         product_id as product_natural_key,
 
@@ -32,6 +32,6 @@ final as (
         is_tuning_flag
     from source
 )
-select 
-    * 
+
+select *
 from final

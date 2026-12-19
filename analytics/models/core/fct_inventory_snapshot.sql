@@ -8,10 +8,10 @@
 
 with new_snapshots_raw as (
     select * from {{ ref('stg_inventory_snapshot_taken') }}
-    
+
     {% if is_incremental() %}
         -- Incremental logic based on the snapshot creation date
-        where event_timestamp > (select coalesce(max(snapshot_datetime), '1900-01-01'::timestamp) from {{ this }})
+        where event_timestamp > (select coalesce(max(t.snapshot_datetime), '1900-01-01'::timestamp) from {{ this }} t)
     {% endif %}
 ),
 
@@ -34,14 +34,15 @@ final as (
         -- Technical pipeline fields
         '{{ invocation_id }}'::varchar as dataflow_id,
         current_timestamp as dataflow_dttm,
-        
+
         -- Surrogate primary key for the fact (PK)
-        {{ dbt_utils.generate_surrogate_key(['s.week_year', 'p.product_sk', 'l.location_sk']) }} as inventory_snapshot_sk,
+        {{ dbt_utils.generate_surrogate_key(['s.week_year', 'p.product_sk', 'l.location_sk']) }}
+            as inventory_snapshot_sk,
 
         -- Foreign keys
         p.product_sk,
         l.location_sk,
-        
+
         -- Calendar link (FK) based on the snapshot creation date
         s.event_timestamp::date as snapshot_date_key,
 
@@ -63,14 +64,14 @@ final as (
 
     -- SCD1 Lookup: Product
     left join {{ ref('dim_product') }} p
-      on s.product_id = p.product_natural_key
+        on s.product_id = p.product_natural_key
 
     -- SCD1 Lookup: Location (Warehouse/Shop)
     left join {{ ref('dim_location') }} l
-      on s.location_id = l.location_natural_key
+        on s.location_id = l.location_natural_key
 )
 
 -- Filtering out broken joins
 select * from final
---where product_sk is not null 
-  --and location_sk is not null
+--where product_sk is not null
+--and location_sk is not null

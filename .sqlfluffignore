@@ -1,0 +1,6 @@
+analytics/target/
+analytics/dbt_packages/
+analytics/logs/
+analytics/macros/
+snowflake/
+venv/

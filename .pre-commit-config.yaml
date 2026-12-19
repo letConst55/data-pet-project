@@ -1,0 +1,24 @@
+repos:
+  # 1. Базовая гигиена репозитория (YAML, пробелы, защита от случайного слива ключей)
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-yaml
+        args: [--unsafe]
+      - id: end-of-file-fixer
+        exclude: ^analytics/seeds/
+      - id: trailing-whitespace
+        exclude: ^analytics/seeds/
+      - id: check-added-large-files
+        args: [--maxkb=2000]
+      - id: detect-private-key
+
+  # 2. Линтинг измененных SQL-файлов dbt через SQLFluff
+  - repo: local
+    hooks:
+      - id: sqlfluff-lint
+        name: SQLFluff lint (dbt + Snowflake)
+        entry: ./scripts/lint_sql.sh
+        language: system
+        files: ^analytics/(models|tests)/.*\.sql$
+        types: [file]

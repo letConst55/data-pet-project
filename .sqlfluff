@@ -1,0 +1,53 @@
+[sqlfluff]
+templater = dbt
+dialect = snowflake
+max_line_length = 120
+sql_file_exts = .sql
+
+# Осознанные исключения под паттерны dbt и структуру Top Bikes:
+# AM04 — запрет на SELECT * (в staging CTE `select * from source(...)` это стандарт dbt)
+# ST06 — требование ставить простые колонки перед вычисляемыми (ломает логику группировки полей)
+# RF04 — запрет имен колонок, совпадающих с ключевыми словами (у нас есть поля `date`, `type`)
+exclude_rules = AM04, ST06, RF04
+
+[sqlfluff:templater:dbt]
+project_dir = analytics
+profile = analytics
+target = snowflake
+
+[sqlfluff:indentation]
+indent_unit = space
+tab_space_size = 4
+indented_joins = False
+indented_using_on = True
+template_blocks_indent = True
+
+[sqlfluff:layout:type:comma]
+line_position = trailing
+
+# Единый стиль регистра — всё в lowercase (как в текущем коде проекта)
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.identifiers]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.functions]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.literals]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.types]
+extended_capitalisation_policy = lower
+
+# Разрешаем `group by 1, 2`, но запрещаем смешивать цифры и имена колонок в одном запросе
+#[sqlfluff:rules:ambiguous.column_references]
+#group_by_and_order_by_style = consistent
+
+# Таблицы: `from booked b` (implicit), колонки: `col as alias` (explicit)
+[sqlfluff:rules:aliasing.table]
+aliasing = implicit
+
+[sqlfluff:rules:aliasing.column]
+aliasing = explicit

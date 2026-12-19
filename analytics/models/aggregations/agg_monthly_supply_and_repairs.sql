@@ -13,7 +13,7 @@ with location_supply as (
         location_title,
         round(avg(avg_stock_qty), 2) as avg_location_stock_qty,
         round(
-            sum(out_of_stock_weeks_cnt)::decimal / nullif(sum(weekly_snapshots_cnt), 0), 
+            sum(out_of_stock_weeks_cnt)::decimal / nullif(sum(weekly_snapshots_cnt), 0),
             4
         ) as location_out_of_stock_rate,
         round(avg(inventory_turnover_ratio), 4) as avg_location_turnover_ratio,
@@ -76,5 +76,6 @@ select
 
 from location_supply s
 left join location_repairs r
-  on s.report_month = r.report_month
- and s.location_natural_key = r.location_natural_key
+    on
+        s.report_month = r.report_month
+        and s.location_natural_key = r.location_natural_key

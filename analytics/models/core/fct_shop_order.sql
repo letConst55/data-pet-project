@@ -8,10 +8,10 @@
 
 with new_orders_raw as (
     select * from {{ ref('stg_shop_item_purchased') }}
-    
+
     {% if is_incremental() %}
         -- Extracting only new events since the last increment
-        where event_timestamp > (select coalesce(max(event_datetime), '1900-01-01'::timestamp) from {{ this }})
+        where event_timestamp > (select coalesce(max(t.event_datetime), '1900-01-01'::timestamp) from {{ this }} t)
     {% endif %}
 ),
 
@@ -34,7 +34,7 @@ final as (
         -- Technical pipeline fields
         '{{ invocation_id }}'::varchar as dataflow_id,
         current_timestamp as dataflow_dttm,
-        
+
         -- Surrogate primary key for the receipt item (PK)
         {{ dbt_utils.generate_surrogate_key(['o.order_id', 'p.product_sk']) }} as shop_order_sk,
 
@@ -68,23 +68,25 @@ final as (
     -- 1. SCD2 Lookup: Client at the time of purchase
     -- Using COALESCE for the closing date to cover all edge cases
     left join {{ ref('dim_client') }} c
-      on o.client_id = c.client_natural_key
-     and o.event_timestamp >= c.row_effective_date
-     and o.event_timestamp < coalesce(c.row_expiration_date, '9999-12-31 23:59:59'::timestamp)
+        on
+            o.client_id = c.client_natural_key
+            and o.event_timestamp >= c.row_effective_date
+            and o.event_timestamp < coalesce(c.row_expiration_date, '9999-12-31 23:59:59'::timestamp)
 
     -- 2. SCD2 Lookup: Employee at the time of purchase
     left join {{ ref('dim_employee') }} e
-      on o.employee_id = e.employee_natural_key
-     and o.event_timestamp >= e.row_effective_date
-     and o.event_timestamp < coalesce(e.row_expiration_date, '9999-12-31 23:59:59'::timestamp)
+        on
+            o.employee_id = e.employee_natural_key
+            and o.event_timestamp >= e.row_effective_date
+            and o.event_timestamp < coalesce(e.row_expiration_date, '9999-12-31 23:59:59'::timestamp)
 
     -- 3. SCD1 Lookup: Shop location
     left join {{ ref('dim_location') }} l
-      on o.location_id = l.location_natural_key
+        on o.location_id = l.location_natural_key
 
     -- 4. SCD1 Lookup: Product
     left join {{ ref('dim_product') }} p
-      on o.product_id = p.product_natural_key
+        on o.product_id = p.product_natural_key
 )
 
 select * from final

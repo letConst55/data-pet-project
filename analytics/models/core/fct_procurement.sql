@@ -8,10 +8,10 @@
 
 with new_procurements_raw as (
     select * from {{ ref('stg_inventory_procurement_created') }}
-    
+
     {% if is_incremental() %}
         -- Extracting only new or updated supply events
-        where event_timestamp > (select coalesce(max(event_timestamp), '1900-01-01'::timestamp) from {{ this }})
+        where event_timestamp > (select coalesce(max(t.event_timestamp), '1900-01-01'::timestamp) from {{ this }} t)
     {% endif %}
 ),
 
@@ -34,7 +34,7 @@ final as (
         -- Technical fields
         '{{ invocation_id }}'::varchar as dataflow_id,
         current_timestamp as dataflow_dttm,
-        
+
         -- Surrogate primary key for the fact (PK)
         {{ dbt_utils.generate_surrogate_key(['p.shipment_id', 'prod.product_sk']) }} as procurement_sk,
 
@@ -53,7 +53,7 @@ final as (
         p.order_date,
         p.shipment_departure_date,
         p.shipment_arrival_date,
-        
+
         -- Technical field for the incremental load
         p.event_timestamp,
 
@@ -62,22 +62,22 @@ final as (
         p.payment_amount
 
     from new_procurements p
-    
+
     -- SCD1 Lookups
-    left join {{ ref('dim_product') }} prod 
-      on p.product_id = prod.product_natural_key
-      
-    left join {{ ref('dim_vendor') }} v 
-      on p.vendor_id = v.vendor_natural_key
-      
-    left join {{ ref('dim_carrier') }} c 
-      on p.carrier_id = c.carrier_natural_key
-      
-    left join {{ ref('dim_location') }} l 
-      on p.arrival_location_id = l.location_natural_key
+    left join {{ ref('dim_product') }} prod
+        on p.product_id = prod.product_natural_key
+
+    left join {{ ref('dim_vendor') }} v
+        on p.vendor_id = v.vendor_natural_key
+
+    left join {{ ref('dim_carrier') }} c
+        on p.carrier_id = c.carrier_natural_key
+
+    left join {{ ref('dim_location') }} l
+        on p.arrival_location_id = l.location_natural_key
 )
 
 -- Temporarily filtering out potential broken links (Unknown Members)
 select * from final
---where product_sk is not null 
-  --and vendor_sk is not null
+--where product_sk is not null
+--and vendor_sk is not null

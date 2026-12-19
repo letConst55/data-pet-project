@@ -8,10 +8,10 @@
 
 with new_service_events_raw as (
     select * from {{ ref('stg_field_service_performed') }}
-    
+
     {% if is_incremental() %}
         -- Incremental load based on the event date
-        where event_datetime > (select coalesce(max(event_datetime), '1900-01-01'::timestamp) from {{ this }})
+        where event_datetime > (select coalesce(max(t.event_datetime), '1900-01-01'::timestamp) from {{ this }} t)
     {% endif %}
 ),
 
@@ -34,7 +34,7 @@ final as (
         -- Technical pipeline fields
         '{{ invocation_id }}'::varchar as dataflow_id,
         current_timestamp as dataflow_dttm,
-        
+
         -- Surrogate primary key for the event (PK)
         {{ dbt_utils.generate_surrogate_key(['s.service_event_id']) }} as service_event_sk,
 
@@ -65,23 +65,25 @@ final as (
 
     -- 1. SCD2 Lookup: Client at the time the mechanic was called
     left join {{ ref('dim_client') }} c
-      on s.client_id = c.client_natural_key
-     and s.event_datetime >= c.row_effective_date
-     and s.event_datetime < coalesce(c.row_expiration_date, '9999-12-31 23:59:59'::timestamp)
+        on
+            s.client_id = c.client_natural_key
+            and s.event_datetime >= c.row_effective_date
+            and s.event_datetime < coalesce(c.row_expiration_date, '9999-12-31 23:59:59'::timestamp)
 
     -- 2. SCD2 Lookup: Mechanic at the time of dispatch
     left join {{ ref('dim_employee') }} e
-      on s.employee_id = e.employee_natural_key
-     and s.event_datetime >= e.row_effective_date
-     and s.event_datetime < coalesce(e.row_expiration_date, '9999-12-31 23:59:59'::timestamp)
+        on
+            s.employee_id = e.employee_natural_key
+            and s.event_datetime >= e.row_effective_date
+            and s.event_datetime < coalesce(e.row_expiration_date, '9999-12-31 23:59:59'::timestamp)
 
     -- 3. SCD1 Lookup: Bike
     left join {{ ref('dim_bike') }} b
-      on s.bike_id = b.bike_natural_key
+        on s.bike_id = b.bike_natural_key
 )
 
 -- Temporarily filtering out broken joins caused by generator bugs
-select * 
+select *
 from final
---where client_sk is not null 
-  --and employee_sk is not null
+--where client_sk is not null
+--and employee_sk is not null

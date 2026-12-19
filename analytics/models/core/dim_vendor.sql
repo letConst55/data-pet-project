@@ -18,7 +18,7 @@ final as (
 
         -- Surrogate primary key (PK)
         {{ dbt_utils.generate_surrogate_key(['vendor_id']) }} as vendor_sk,
-        
+
         -- Natural key (NK)
         vendor_id as vendor_natural_key,
 
@@ -31,6 +31,6 @@ final as (
         vendor_mobile
     from source
 )
-select 
-    * 
+
+select *
 from final
