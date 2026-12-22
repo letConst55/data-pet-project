@@ -1,0 +1,33 @@
+name: dbt CI Cleanup (Drop Ephemeral PR Schema)
+
+on:
+  pull_request:
+    branches: [snowflake_version]
+    types: [closed]
+
+env:
+  SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+  SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+  SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_PASSWORD }}
+  SNOWFLAKE_ROLE: ${{ secrets.SNOWFLAKE_ROLE }}
+  SNOWFLAKE_WAREHOUSE: ${{ secrets.SNOWFLAKE_WAREHOUSE }}
+  SNOWFLAKE_DATABASE: ${{ secrets.SNOWFLAKE_DATABASE }}
+
+jobs:
+  drop_pr_schema:
+    name: Drop Schema PR_${{ github.event.pull_request.number }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Snowflake connector
+        run: pip install snowflake-connector-python python-dotenv
+
+      - name: Drop ephemeral PR schema
+        run: python scripts/dbt_artifacts.py drop-schema --pr ${{ github.event.pull_request.number }}

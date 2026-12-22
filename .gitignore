@@ -22,6 +22,7 @@ airflow_home/airflow.db-wal
 analytics/target/
 analytics/dbt_packages/
 analytics/logs/
+analytics/prod_artifacts/
 
 sample_*.csv
 .DS_Store

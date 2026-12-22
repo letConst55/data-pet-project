@@ -1,31 +1,31 @@
 /*
 -------------------------------------------------------------------------------------------------------
 Test Name: fct_shop_order_business_logic
-Description: 
-    Comprehensive business logic validation for the Transactional fact table tracking 
-    retail store purchases and tuning services. This test consolidates 5 independent checks 
+Description:
+    Comprehensive business logic validation for the Transactional fact table tracking
+    retail store purchases and tuning services. This test consolidates 5 independent checks
     into a single CTE-based script.
 
 Business Rules Validated:
-    1. Financial Mathematics: The basic amount must precisely equal the total amount paid plus 
+    1. Financial Mathematics: The basic amount must precisely equal the total amount paid plus
        the applied discount. No negative amounts are allowed.
-       - Failure Example: A cashier mistakenly enters a $200 discount on a $150 helmet, resulting 
+       - Failure Example: A cashier mistakenly enters a $200 discount on a $150 helmet, resulting
          in a negative total payment and breaking daily revenue aggregations.
     2. Quantity Validations: The quantity of purchased items in a single receipt line must be > 0.
-       - Failure Example: A barcode scanner glitches and registers 0 units of a product, creating 
+       - Failure Example: A barcode scanner glitches and registers 0 units of a product, creating
          a dummy transaction that artificially inflates the store's conversion rate.
     3. Employee Permissions: The employee processing the transaction must possess the `can_sell_retail_flg`.
-       - Failure Example: A mechanic rings up a customer using their own garage credentials instead 
+       - Failure Example: A mechanic rings up a customer using their own garage credentials instead
          of the cashier's, messing up the sales commission reports.
     4. Location Roles: Retail purchases can only occur at locations designated as shops (`is_shop_flag` = true).
-       - Failure Example: An inventory transfer between two remote garages is accidentally logged 
+       - Failure Example: An inventory transfer between two remote garages is accidentally logged
          as a retail customer purchase.
-    5. Tuning Logic: By business definition, a tuning or installation service is performed on a single 
+    5. Tuning Logic: By business definition, a tuning or installation service is performed on a single
        asset at a time. The quantity for tuning services must strictly be 1.
-       - Failure Example: A cashier bills "3 x Engine Upgrades" on a single receipt line instead of 
+       - Failure Example: A cashier bills "3 x Engine Upgrades" on a single receipt line instead of
          itemizing them, breaking the workshop's capacity tracking.
 
-Output: 
+Output:
     Returns `shop_order_sk` and `order_id` alongside an `error_reason` flag for any violated rule.
 -------------------------------------------------------------------------------------------------------
 */
@@ -33,12 +33,15 @@ Output:
 with fct as (
     select * from {{ ref('fct_shop_order') }}
 ),
+
 dim_emp as (
     select * from {{ ref('dim_employee') }}
 ),
+
 dim_loc as (
     select * from {{ ref('dim_location') }}
 ),
+
 dim_prod as (
     select * from {{ ref('dim_product') }}
 ),
@@ -50,9 +53,10 @@ test_financials as (
         order_id,
         'math_mismatch' as error_reason
     from fct
-    where abs(basic_amount - (total_amount + discount_amount)) > 0.01
-       or total_amount < 0
-       or discount_amount < 0
+    where
+        abs(basic_amount - (total_amount + discount_amount)) > 0.01
+        or total_amount < 0
+        or discount_amount < 0
 ),
 
 -- 2. Item quantity check
@@ -95,8 +99,9 @@ test_tuning_logic as (
         'tuning_qty_exceeds_one' as error_reason
     from fct f
     left join dim_prod p on f.product_sk = p.product_sk
-    where p.is_tuning_flag = true 
-      and f.cnt_products > 1
+    where
+        p.is_tuning_flag = true
+        and f.cnt_products > 1
 )
 
 -- Combine all validation results

@@ -1,0 +1,28 @@
+analytics:
+  target: snowflake
+  outputs:
+    # Основной таргет (для CD в main и для SQLFluff)
+    snowflake:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'TRANSFORMER_ROLE') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'TOP_BIKES_DWH') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'TRANSFORM_WH') }}"
+      schema: public
+      threads: 4
+      query_tag: dbt_top_bikes_prod
+
+    # Изолированный таргет для Pull Requests (Slim CI)
+    ci:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'TRANSFORMER_ROLE') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'TOP_BIKES_DWH') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'TRANSFORM_WH') }}"
+      schema: "PR_{{ env_var('PR_NUMBER', 'LOCAL') }}"
+      threads: 4
+      query_tag: "dbt_top_bikes_ci_pr_{{ env_var('PR_NUMBER', 'LOCAL') }}"

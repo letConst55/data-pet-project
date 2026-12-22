@@ -1,0 +1,5 @@
+dbt-snowflake
+sqlfluff
+sqlfluff-templater-dbt
+snowflake-connector-python
+python-dotenv

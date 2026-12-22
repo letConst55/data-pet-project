@@ -42,8 +42,8 @@ capitalisation_policy = lower
 extended_capitalisation_policy = lower
 
 # Разрешаем `group by 1, 2`, но запрещаем смешивать цифры и имена колонок в одном запросе
-#[sqlfluff:rules:ambiguous.column_references]
-#group_by_and_order_by_style = consistent
+[sqlfluff:rules:ambiguous.column_references]
+group_by_and_order_by_style = consistent
 
 # Таблицы: `from booked b` (implicit), колонки: `col as alias` (explicit)
 [sqlfluff:rules:aliasing.table]

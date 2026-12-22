@@ -1,33 +1,33 @@
 /*
 -------------------------------------------------------------------------------------------------------
 Test Name: fct_inventory_snapshot_business_logic
-Description: 
-    Comprehensive business logic validation for the Periodic Snapshot fact table tracking 
-    warehouse inventory balances. This test consolidates 5 independent checks into a single 
+Description:
+    Comprehensive business logic validation for the Periodic Snapshot fact table tracking
+    warehouse inventory balances. This test consolidates 5 independent checks into a single
     CTE-based script for efficient execution and debugging.
 
 Business Rules Validated:
-    1. Availability Consistency: The `available_flag` must exactly match the physical stock logic 
+    1. Availability Consistency: The `available_flag` must exactly match the physical stock logic
        (true if `product_quantity` > 0, otherwise false).
-       - Failure Example: A mechanic reserves the last engine for an upcoming repair, dropping physical 
+       - Failure Example: A mechanic reserves the last engine for an upcoming repair, dropping physical
          stock to 0, but the flag remains true, leading to false inventory availability on dashboards.
-    2. Shipment Date Logic: If an item is currently on order (`isin_shipment_flag` = true), there MUST 
+    2. Shipment Date Logic: If an item is currently on order (`isin_shipment_flag` = true), there MUST
        be a `planned_delivery_date`. If it's not on order, the date must be NULL.
-       - Failure Example: The purchasing system flags a helmet as ordered, but a network error drops 
+       - Failure Example: The purchasing system flags a helmet as ordered, but a network error drops
          the ETA date from the payload, leaving warehouse managers blind.
-    3. Delivery Chronology: The `planned_delivery_date` cannot be in the past relative to the 
+    3. Delivery Chronology: The `planned_delivery_date` cannot be in the past relative to the
        date the snapshot was taken (`snapshot_date_key`).
-       - Failure Example: An expected shipment from China was delayed at customs, but the system 
+       - Failure Example: An expected shipment from China was delayed at customs, but the system
          failed to update the ETA, leaving past-due dates in current inventory reports.
-    4. Physical Goods Only: Tuning and installation services cannot physically sit on warehouse shelves, 
+    4. Physical Goods Only: Tuning and installation services cannot physically sit on warehouse shelves,
        so products with `is_tuning_flag = true` must not appear in the snapshot.
-       - Failure Example: A misclassified "Exhaust System Upgrade" service is accidentally counted as 
+       - Failure Example: A misclassified "Exhaust System Upgrade" service is accidentally counted as
          a physical item, inflating the total warehouse asset valuation.
     5. Snapshot Cadence: Snapshots must be taken strictly on Sundays (the end of the business week).
-       - Failure Example: A manual ETL trigger causes a snapshot to be taken on a Wednesday, breaking 
+       - Failure Example: A manual ETL trigger causes a snapshot to be taken on a Wednesday, breaking
          weekly trend analysis and double-counting inventory for that week.
 
-Output: 
+Output:
     Returns `inventory_snapshot_sk` alongside an `error_reason` flag for any violated rule.
 -------------------------------------------------------------------------------------------------------
 */
@@ -35,6 +35,7 @@ Output:
 with fct as (
     select * from {{ ref('fct_inventory_snapshot') }}
 ),
+
 dim_prod as (
     select * from {{ ref('dim_product') }}
 ),
@@ -45,8 +46,9 @@ test_availability as (
         inventory_snapshot_sk,
         'availability_flag_mismatch' as error_reason
     from fct
-    where (product_quantity > 0 and available_flag = false)
-       or (product_quantity <= 0 and available_flag = true)
+    where
+        (product_quantity > 0 and available_flag = false)
+        or (product_quantity <= 0 and available_flag = true)
 ),
 
 -- 2. Expected shipment logic (the delivery date must exist ONLY if the product is on order)
@@ -55,8 +57,9 @@ test_shipment_dates as (
         inventory_snapshot_sk,
         'shipment_date_logic_error' as error_reason
     from fct
-    where (isin_shipment_flag = true and planned_delivery_date is null)
-       or (isin_shipment_flag = false and planned_delivery_date is not null)
+    where
+        (isin_shipment_flag = true and planned_delivery_date is null)
+        or (isin_shipment_flag = false and planned_delivery_date is not null)
 ),
 
 -- 3. Delivery chronology (the expected date cannot be in the past relative to the snapshot date)
@@ -65,8 +68,9 @@ test_delivery_chronology as (
         inventory_snapshot_sk,
         'delivery_date_in_past' as error_reason
     from fct
-    where planned_delivery_date is not null
-      and planned_delivery_date < snapshot_date_key
+    where
+        planned_delivery_date is not null
+        and planned_delivery_date < snapshot_date_key
 ),
 
 -- 4. The snapshot must contain only physical goods (no tuning or repair services)
@@ -86,10 +90,10 @@ test_snapshot_day as (
         'snapshot_not_on_sunday' as error_reason
     from fct
     -- The extract(isodow) function in PostgreSQL returns 1 for Monday and 7 for Sunday
-    where 
-    {% if target.type == 'snowflake' %}
-    dayofweekiso(snapshot_date_key) != 7
-    {% else %}
+    where
+        {% if target.type == 'snowflake' %}
+            dayofweekiso(snapshot_date_key) != 7
+        {% else %}
         extract(isodow from snapshot_date_key) != 7
     {% endif %}
 )

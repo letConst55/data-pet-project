@@ -1,7 +1,7 @@
 /*
 -------------------------------------------------------------------------------------------------------
 Test Name: dim_bikes_valid_specs
-Description: 
+Description:
     Checks the adequacy of technical specifications and pricing in the Bike Fleet dimension.
 
 Business Rules Validated:
@@ -11,7 +11,7 @@ Business Rules Validated:
     2. Valid model year: The bike's model year must be between 1990 and the current year + 1.
        - Failure Example: A typo in the source system sets a bike's year to 205, breaking age analytics.
 
-Output: 
+Output:
     Returns rows from `dim_bike` containing invalid technical or financial specifications.
 -------------------------------------------------------------------------------------------------------
 */
@@ -24,8 +24,9 @@ select
     engine_volume_cc,
     procurement_price
 from {{ ref('dim_bike') }}
-where procurement_price <= 0
-   or engine_volume_cc <= 0
-   or hourse_power <= 0
-   or model_year < 1990
-   or model_year > extract(year from current_date) + 1
+where
+    procurement_price <= 0
+    or engine_volume_cc <= 0
+    or hourse_power <= 0
+    or model_year < 1990
+    or model_year > extract(year from current_date) + 1
