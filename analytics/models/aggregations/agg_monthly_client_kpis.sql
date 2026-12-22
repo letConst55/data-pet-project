@@ -5,6 +5,7 @@
     )
 }}
 
+-- Monthly client KPIs mart
 with active_clients as (
     select *
     from {{ ref('stats_by_clients') }}
